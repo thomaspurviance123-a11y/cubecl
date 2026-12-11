@@ -774,7 +774,12 @@ fn try_create_server<C: WgpuCompiler>(
 
     let features = setup.adapter.features();
 
-    let time_measurement = if features.contains(wgpu::Features::TIMESTAMP_QUERY) {
+    // Browsers quantize WebGPU timestamp queries (Chrome: 100us) unless developer
+    // features are on, so short kernels all measure the same and autotune cannot tell
+    // a fast kernel from a slow one. Time on the web with the system clock instead.
+    let time_measurement = if cfg!(target_family = "wasm") {
+        TimingMethod::System
+    } else if features.contains(wgpu::Features::TIMESTAMP_QUERY) {
         TimingMethod::Device
     } else {
         TimingMethod::System
