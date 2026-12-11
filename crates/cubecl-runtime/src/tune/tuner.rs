@@ -813,13 +813,17 @@ async fn process_request<K: AutotuneKey>(
     let fastest_index = match decided {
         Some(index) => index,
         None => {
-            results
-                .first()
-                .expect("At least one kernel needed.")
-                .outcome
-                .as_ref()
-                .expect("At least one kernel has to succeed.")
-                .index
+            let first = results.first().expect("At least one kernel needed.");
+            match first.outcome.as_ref() {
+                Ok(outcome) => outcome.index,
+                // Nothing could be measured (e.g. no usable GPU timing in a
+                // browser). Every candidate is a valid implementation, so fall
+                // back to the first one instead of aborting.
+                Err(err) => {
+                    log::warn!("Autotune measured no candidate ({err}); using the first one");
+                    0
+                }
+            }
         }
     };
 

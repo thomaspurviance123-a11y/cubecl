@@ -529,9 +529,15 @@ impl QueryProfiler {
                 // autotune candidate carrying one wins every comparison it enters:
                 // that is how an unmeasured row came to be cached as the best.
                 // Neither is a measurement, so neither gets a number.
-                if raw_start == 0 || raw_end == 0 || raw_end <= raw_start {
+                if raw_start == 0 || raw_end == 0 || raw_end < raw_start {
                     return None;
                 }
+                // Browsers quantize timestamp queries (Chrome: 100µs) unless
+                // developer features are enabled, so a short kernel often
+                // resolves with both ends on the same tick. That is a real,
+                // just very short, measurement: count it as one tick instead
+                // of discarding it, or autotune on the web finds no candidate.
+                let raw_end = raw_end.max(raw_start + 1);
 
                 // Get nr. of ticks since epoch.
                 let data_start = raw_start.saturating_sub(epoch_tick);
